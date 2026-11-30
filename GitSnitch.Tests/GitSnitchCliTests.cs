@@ -146,4 +146,36 @@ public sealed class GitSnitchCliTests
         Assert.Equal("hello", doc.RootElement.GetProperty("groups")[0].GetProperty("lines")[0].GetProperty("code").GetString());
     }
 
+    [Fact]
+    public async Task InvalidJsonFormat_LeavesStdoutEmpty()
+    {
+        await using var repo = await GitTestRepository.CreateAsync();
+        var result = await CliAsync(repo.Root, "--format", "xml", "sample.cs");
+        Assert.Equal(1, result.ExitCode);
+        Assert.Empty(result.Stdout);
+        Assert.Contains("--format must be text or json.", result.Stderr);
+    }
+
+    [Fact]
+    public async Task TextAndJson_PreserveSameSourceLines()
+    {
+        await using var repo = await GitTestRepository.CreateAsync();
+        await repo.WriteAndCommitAsync("sample.cs", "first\n\nthird\n");
+        var text = await CliAsync(repo.Root, "sample.cs");
+        var json = await CliAsync(repo.Root, "--format", "json", "sample.cs");
+        Assert.Equal(0, text.ExitCode);
+        Assert.Equal(0, json.ExitCode);
+        Assert.Empty(text.Stderr);
+        Assert.Empty(json.Stderr);
+        using var doc = System.Text.Json.JsonDocument.Parse(json.Stdout);
+        var lines = doc.RootElement.GetProperty("groups")[0].GetProperty("lines");
+        var expected = new[] { "first", "", "third" };
+        Assert.Equal(expected.Length, lines.GetArrayLength());
+        var textLines = text.Stdout.Split('\n').Select(line => line.TrimEnd('\r')).ToArray();
+        for (int i = 0; i < expected.Length; i++)
+        {
+            Assert.Equal(expected[i], lines[i].GetProperty("code").GetString());
+            Assert.Contains($"{i + 1,5} | {expected[i]}", textLines);
+        }
+    }
 }
