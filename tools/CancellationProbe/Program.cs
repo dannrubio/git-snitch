@@ -15,7 +15,7 @@ if (args.Length > 0 && args[0] == "blame")
 }
 if (args.Length != 2 || args[0] != "verify")
 {
-    Console.Error.WriteLine("Usage: git verify <absolute CLI DLL path>");
+    Console.Error.WriteLine("Usage: git verify <absolute CLI DLL or executable path>");
     return 2;
 }
 var root = Path.Combine(Path.GetTempPath(), "git-snitch-signal-" + Guid.NewGuid().ToString("N"));
@@ -28,13 +28,15 @@ Console.CancelKeyPress += handler;
 try
 {
     File.WriteAllText(Path.Combine(root, "sample.cs"), "hello\n");
-    var start = new ProcessStartInfo("dotnet")
+    var target = Path.GetFullPath(args[1]);
+    var isDll = target.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
+    var start = new ProcessStartInfo(isDll ? "dotnet" : target)
     {
         WorkingDirectory = root, UseShellExecute = false,
         RedirectStandardOutput = true, RedirectStandardError = true,
         CreateNoWindow = false
     };
-    start.ArgumentList.Add(Path.GetFullPath(args[1]));
+    if (isDll) start.ArgumentList.Add(target);
     start.ArgumentList.Add("sample.cs");
     start.Environment["PATH"] = AppContext.BaseDirectory + Path.PathSeparator + start.Environment["PATH"];
     start.Environment["GIT_SNITCH_PROBE_READY"] = readyPath;

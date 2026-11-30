@@ -16,6 +16,8 @@ dotnet GitSnitch/bin/Release/net8.0/git-snitch.dll --help
 
 ## Publish locally
 
+See [automated publishing](publishing.md) and the [compatibility matrix](compatibility.md).
+
 Example for Windows x64 (a proposed publish command, not a verified release):
 
 ```powershell

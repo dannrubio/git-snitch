@@ -14,8 +14,8 @@
 | R16-08 | UTF-8 encoding | Implemented and Windows-tested |
 | R16-09 | Cancellation hardening | Implemented and Windows-tested |
 | R16-10 | Automated testing | Closed in Windows scope |
-| R16-11 | Technical documentation | Revision 16.3 delivered for review |
-| R16-12 | Compatibility and publishing | Pending |
+| R16-11 | Technical documentation | Completed and accepted |
+| R16-12 | Compatibility and publishing | R16.4.3 Windows acceptance passed; six manifests validated; public-release checks pending |
 
 ## Implementation history
 
@@ -69,6 +69,42 @@ Root README; [installation/configuration](docs/installation.md); [CLI and text s
 
 ## Outstanding work
 
-R16-12: Windows/Linux/macOS publish and smoke tests, including Unix cancellation verification. Revision 17: launcher timeout currently throws without explicitly killing the probe (R7-01); probe cleanup operations can prevent later cleanup if an earlier operation throws (R7-02); production process-tree cleanup after parent exit remains a concern. JSON buffering and non-interruptible operations remain documented limitations. Root license clarification is recommended before distribution.
+R16-12: remaining five native smoke/cancellation and archive checks, NEG-21 on a case-sensitive filesystem, and licensing acceptance. Revision 17: launcher timeout currently throws without explicitly killing the probe (R7-01); probe cleanup operations can prevent later cleanup if an earlier operation throws (R7-02); production process-tree cleanup after parent exit remains a concern. JSON buffering and non-interruptible operations remain documented limitations. Root MIT license approved and corrected.
 
-Revision 16.3 was prepared without a .NET SDK; no new runtime test result is claimed. Re-run the suite and probe before committing the documentation revision.
+Revision 16.3 was accepted after the owner reported ten successful suite/probe iterations on Windows. Mean suite 26.7775 s, probe 4.3123 s; totals 267.775 s and 43.123 s (combined 310.898 s). Suite range 15.149–41.483 s; probe range 2.153–11.040 s. The timing anomaly has no confirmed cause; executable logic was unchanged. Retain the earlier 16.5351 s suite mean as provisional reference. Quiet-loop discovery counts are not independently confirmed.
+
+## R16-12 delivery
+
+See [publishing](docs/publishing.md) and [compatibility](docs/compatibility.md). Six-target publishing, smoke tests, packaging and published-executable cancellation support are implemented but not runtime-tested in the preparation environment. Root MIT license approved and corrected. Windows acceptance is recorded below; public-release acceptance remains open.
+
+## Revision 16.4 / 16.4.1
+
+Owner reported 83/83 tests and ten successful iterations of four procedures (40/40). Mean seconds: xUnit 14.4596, DLL cancellation 2.2792, published smoke 2.4102, published cancellation 2.3500; combined 21.4989. Extracted Windows x64 executable hash matched and help, smoke and cancellation passed. R16.4-F01 fixed Git subcommand smoke invocation; F03 corrected root MIT license. F02 corrected for all six published directories in R16.4.2; other five archives pending. Other five native targets pending. No public release approval.
+
+Revision 16.4.1 implemented capture, collection and validation tooling; subsequent verification is recorded below. No production C# or existing regression test changes.
+
+
+## Revision 16.4.2 verification — 2026-11-30
+
+Owner reported clean Release (1.0 s), non-incremental warnings-as-errors build (3.9 s), 83/83 xUnit cases (20.2 s), 18/18 distribution rejections with matching diagnostics and unchanged original archive/checksum. All six publications and independent manifest checks returned 0. Twelve pack records reported 8.0.34: ten resolved-pack sources and two Windows host NuGet fallbacks. DLL and published Windows x64 cancellation each passed three assertions; native smoke and post-execution manifest validation passed. R16.4.1-F02 closed in tested scope. These are owner-reported results, not independent execution or authenticity verification.
+
+## Revision 16.4.3 corrective scope
+
+| Finding | Disposition |
+|---|---|
+| F01 README status | Documentation corrected |
+| F02 revision records | Documentation corrected |
+| F03 publishing/compatibility | Documentation corrected |
+| F04 case-sensitive filesystem gap | Ordinal membership and exact allowlists implemented; NEG-19/20 passed on Windows; NEG-21 pending |
+| F05 localized diagnostics | Deferred to R17 |
+| F06 concurrent packaging race | Deferred to R17; serialize packaging per RID |
+
+NEG-19 and NEG-20 cover case-renamed required files; NEG-21 covers an additional case-variant executable on a case-sensitive fixture filesystem. Updated suite execution passed on Windows as recorded below. Source merge remains subject to staged review and owner approval of the outstanding public-release gates. Public release additionally requires remaining native and archive checks and licensing acceptance. No C# or extension changes in this corrective revision.
+
+## Revision 16.4.3 final verification — 2026-11-30
+
+Owner-reported results: CLI Release build 5.6 s; test project Release build 3.1 s (both non-incremental, warnings as errors); 83/83 xUnit cases, zero failed or skipped, 19.5 s test duration (19.9 s command). Both updated PowerShell scripts parsed without errors. Two rejection runs each passed 20 applicable cases with matching diagnostics, one expected NEG-21 skip, zero failures, exit 0 and original archive/checksum unchanged. All six published directories passed manifest validation.
+
+The regenerated Windows x64 archive (30,622,305 bytes) passed checksum verification, extracted manifest validation, native smoke and all three cancellation assertions. Recorded archive SHA-256: `7DCE8FEDEF6789B88A31C4FB44D0CE276074D8FF54C01A2F39F91CFC9BCE5371`. Published and extracted executable SHA-256 both matched `B73B5CEC865AAFCF63611D9DC32CFFFB4E5E77E466087FBCB26D978CA82F1B5B`. This archive hash identifies the tested snapshot before this documentation-only closure; repackaging changed documentation will change the archive hash.
+
+Windows functional acceptance passed. NEG-21, the other five native smoke/cancellation and archive checks, and licensing acceptance remain public-release gates. Source merge is subject to owner approval of this separation and staged review. Results are owner-reported, not independent runtime or authenticity verification.

@@ -1,3 +1,5 @@
+param([string]$Executable)
+
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path $PSScriptRoot -Parent
@@ -9,7 +11,7 @@ if ($LASTEXITCODE -ne 0) {
     throw 'Probe build failed.'
 }
 
-$cli = Join-Path $root 'GitSnitch/bin/Release/net8.0/git-snitch.dll'
+$cli = if ($Executable) { (Resolve-Path -LiteralPath $Executable).Path } else { Join-Path $root 'GitSnitch/bin/Release/net8.0/git-snitch.dll' }
 
 if (!(Test-Path $cli)) {
     throw 'Build GitSnitch in Release first.'
