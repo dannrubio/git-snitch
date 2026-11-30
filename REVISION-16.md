@@ -15,3 +15,13 @@ Console output is explicitly UTF-8 without BOM; Git blame requests UTF-8 metadat
 Migrated all 16 cases from Revision16Tests.cs and EncodingCancellationTests.cs into component-oriented classes. Added 20 cases (76 expected total), including parser validation, deterministic ordering, empty output, cancellation during final JSON writing, 10,000-line JSON completeness, Unicode paths, CLI errors and text/JSON consistency. Production code and extension unchanged.
 
 Pending: compile and execute on .NET 8; byte-level BOM test, real CLI Ctrl+C exit-code test, and repeated stability runs. The large-result test is a correctness regression, not a performance benchmark.
+
+## Revision 16.2.1 — remaining regression coverage
+
+- R16-10-08: two raw stdout tests use strict UTF-8 decoding and check the BOM bytes.
+- R16-10-12: five real Git integration tests use 10,000 unique lines and three commits, checking attribution, text/JSON completeness, filtering and sorting.
+- R16-10-10: standalone console signal probe checks exit code 1, cancellation stderr/empty stdout, and termination of a controlled Git child. On Windows it refuses to broadcast Ctrl+C unless the console contains only the probe and CLI. On Unix it sends SIGINT directly to the CLI. The probe is separate from xUnit to isolate console signals.
+- Expected xUnit count: 83 (76 + 7), plus three assertions in the standalone cancellation probe. These are not 86 independently discovered xUnit cases.
+- No production or extension files changed. Compilation, execution and cross-platform signal delivery remain unverified in the preparation environment.
+
+Run the clean Release build and xUnit suite, then `powershell -NoProfile -File .\tools\Verify-Cancellation.ps1` on Windows. On Linux/macOS with PowerShell use `pwsh -NoProfile -File ./tools/Verify-Cancellation.ps1`. The probe's temporary Git substitute must never be added to permanent PATH. Run the Windows launcher from a normal shell; do not run the probe directly in a shared console.
