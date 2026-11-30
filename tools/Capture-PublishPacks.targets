@@ -1,0 +1,10 @@
+<Project>
+  <Target Name="CaptureGitSnitchPacks" BeforeTargets="GenerateSingleFileBundle" DependsOnTargets="ResolveRuntimePackAssets">
+    <Error Condition="'$(GitSnitchPackEvidence)' == ''" Text="Missing pack evidence path." />
+    <ItemGroup>
+      <_GitSnitchEvidence Include="@(RuntimePackAsset->'%(NuGetPackageId)|%(NuGetPackageVersion)|%(Identity)')" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(GitSnitchPackEvidence)" Lines="host|$(SingleFileHostSourcePath)" Overwrite="true" Encoding="UTF-8" />
+    <WriteLinesToFile File="$(GitSnitchPackEvidence)" Lines="@(_GitSnitchEvidence)" Overwrite="false" Encoding="UTF-8" />
+  </Target>
+</Project>
