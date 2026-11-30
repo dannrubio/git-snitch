@@ -71,6 +71,7 @@ public static class GitBlameService
 
         start.ArgumentList.Add("blame");
         start.ArgumentList.Add("--line-porcelain");
+        start.ArgumentList.Add("--encoding=UTF-8");
 
         if (ignoreWhitespace)
         {

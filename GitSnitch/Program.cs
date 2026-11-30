@@ -1,7 +1,10 @@
+using System.Text;
 using GitSnitch;
 using GitSnitch.CommandLine;
 using GitSnitch.Formatters;
 using GitSnitch.Services;
+
+Console.OutputEncoding = new UTF8Encoding(false);
 
 CliOptions options;
 try
@@ -38,6 +41,7 @@ try
     IOutputFormatter formatter = options.Format == OutputFormat.Json
         ? new JsonOutputFormatter() : new TextOutputFormatter();
     await formatter.WriteAsync(result, options, Console.Out, cancellation.Token);
+    cancellation.Token.ThrowIfCancellationRequested();
 }
 catch (OperationCanceledException)
 {

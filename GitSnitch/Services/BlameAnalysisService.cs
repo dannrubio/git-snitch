@@ -9,13 +9,32 @@ public static class BlameAnalysisService
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var groups = lines.Where(x => options.AuthorFilter is null ||
-                x.Author.Contains(options.AuthorFilter, StringComparison.OrdinalIgnoreCase))
-            .GroupBy(x => x.Author, StringComparer.OrdinalIgnoreCase)
-            .Select(g => new AuthorGroup(g.Key, g.OrderBy(x => x.LineNumber).ToArray()));
+        var grouped = new Dictionary<string, List<BlameLine>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var line in lines)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (options.AuthorFilter is not null &&
+                !line.Author.Contains(options.AuthorFilter, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!grouped.TryGetValue(line.Author, out var group))
+                grouped.Add(line.Author, group = new List<BlameLine>());
+            group.Add(line);
+        }
+
+        var groups = new List<AuthorGroup>(grouped.Count);
+        foreach (var (author, group) in grouped)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var orderedLines = group.OrderBy(line => line.LineNumber).ToArray();
+            cancellationToken.ThrowIfCancellationRequested();
+            groups.Add(new AuthorGroup(author, orderedLines));
+        }
         var ordered = options.SortBy == "lines"
             ? groups.OrderByDescending(g => g.LineCount).ThenBy(g => g.Author, StringComparer.OrdinalIgnoreCase)
             : groups.OrderBy(g => g.Author, StringComparer.OrdinalIgnoreCase);
-        return new AnalysisResult(options.FilePath, ordered.ToArray());
+        cancellationToken.ThrowIfCancellationRequested();
+        var result = new AnalysisResult(options.FilePath, ordered.ToArray());
+        cancellationToken.ThrowIfCancellationRequested();
+        return result;
     }
 }
