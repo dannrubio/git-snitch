@@ -95,7 +95,7 @@ internal sealed class GitTestRepository : IAsyncDisposable
             start.Environment.Remove("GIT_ALTERNATE_OBJECT_DIRECTORIES");
             start.Environment.Remove("GIT_AUTHOR_DATE");
             start.Environment.Remove("GIT_COMMITTER_DATE");
-            // -c user.name in WriteAndCommitAsync controls the author.
+            // WriteAndCommitAsync uses --author to control commit attribution.
         }
         foreach (var argument in arguments)
             start.ArgumentList.Add(argument);

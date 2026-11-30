@@ -1,27 +1,74 @@
-# Revision 16 — Core refactoring (R16-01 through R16-07)
+# Revision 16 — core refactoring and verification
 
-Default text output remains unchanged; use `--format json` for schemaVersion 1 JSON. `--commits` includes full commit identifiers in JSON and retains abbreviated identifiers in text. JSON source lines inherit their author from the containing group. Counts reflect filtered results. Errors remain on stderr.
+## Requirements
 
-GitBlameService, BlameLine, project dependencies and the VS Code extension are unchanged. Explicit console UTF-8 and comprehensive cancellation hardening are deferred. JSON is serialized in memory before writing; large-output behavior needs further verification.
+| ID | Scope | Status |
+|---|---|---|
+| R16-01 | CLI parser | Implemented |
+| R16-02 | CLI options | Implemented |
+| R16-03 | Analysis models | Implemented |
+| R16-04 | Analysis service | Implemented |
+| R16-05 | Text formatter | Implemented |
+| R16-06 | JSON formatter | Implemented |
+| R16-07 | Program orchestration | Implemented |
+| R16-08 | UTF-8 encoding | Implemented and Windows-tested |
+| R16-09 | Cancellation hardening | Implemented and Windows-tested |
+| R16-10 | Automated testing | Closed in Windows scope |
+| R16-11 | Technical documentation | Revision 16.3 delivered for review |
+| R16-12 | Compatibility and publishing | Pending |
 
-Run `dotnet build GitSnitch.Tests/GitSnitch.Tests.csproj -c Release -warnaserror` and `dotnet test GitSnitch.Tests/GitSnitch.Tests.csproj -c Release --no-build`. Ten new test cases supplement the existing 39. Build and tests have not been executed in the preparation environment (no .NET SDK).
+## Implementation history
 
-## Revision 16.1 — R16-08 and R16-09
+Revision 16 separated parsing, analysis and output. Default text remains compatible; JSON schemaVersion 1 uses filtered counts and full optional commit IDs. Revision 16.1 explicitly sets UTF-8 without BOM, requests UTF-8 Git metadata and adds cooperative cancellation. JSON remains buffered. Revision 16.2 migrated 16 cases and added 20 (76 total). Revision 16.2.1 added seven xUnit cases and a standalone cancellation probe (83 xUnit cases plus three checks). See [changelog](CHANGELOG.md).
 
-Console output is explicitly UTF-8 without BOM; Git blame requests UTF-8 metadata and redirected streams use UTF-8. Analysis checks cancellation during grouping and before/after sorting. Text checks cancellation around each write. JSON generation checks each group and line, buffering the complete document before writing. Cancellation during the final output write can still leave partial output; consumers must check the exit code. Individual sorts, string encoding and OS writes are not guaranteed to be interruptible. JSON remains buffered in memory. Seven new test cases cover Unicode and deterministic cancellation; expected total 56. Test restructuring and SortOrder changes are deferred. No SDK is available in the preparation environment; build and test verification is required locally.
+## R16-10 closure
 
-## R16-10 — test expansion
+| ID | Coverage | Status |
+|---|---|---|
+| 01 | Redistribute revision tests | Complete |
+| 02 | Redistribute encoding/cancellation tests | Complete |
+| 03 | CLI argument validation | Complete |
+| 04 | Analysis service | Complete |
+| 05 | Text formatter | Complete |
+| 06 | JSON formatter | Complete |
+| 07 | Unicode paths | Complete |
+| 08 | Raw-byte UTF-8 BOM | Complete |
+| 09 | Final output cancellation | Complete |
+| 10 | CLI signal, stderr, exit and child cleanup | Windows verified |
+| 11 | Text/JSON consistency | Complete |
+| 12 | Real Git large-file regression | Complete |
+| 13 | Error handling | Complete |
+| 14 | Repeated stability | Windows verified |
 
-Migrated all 16 cases from Revision16Tests.cs and EncodingCancellationTests.cs into component-oriented classes. Added 20 cases (76 expected total), including parser validation, deterministic ordering, empty output, cancellation during final JSON writing, 10,000-line JSON completeness, Unicode paths, CLI errors and text/JSON consistency. Production code and extension unchanged.
+## Verification record — 2026-11-30
 
-Pending: compile and execute on .NET 8; byte-level BOM test, real CLI Ctrl+C exit-code test, and repeated stability runs. The large-result test is a correctness regression, not a performance benchmark.
+Project owner reported 83/83 xUnit tests passing and all three cancellation checks true. The original Windows launcher reported a blank exit code despite passing probe checks; retaining `$p.Handle`, waiting, refreshing and explicitly checking null resolved the observed failure. The corrected launcher returned 0.
 
-## Revision 16.2.1 — remaining regression coverage
+Ten subsequent iterations reported successful exit codes for both suite and probe:
 
-- R16-10-08: two raw stdout tests use strict UTF-8 decoding and check the BOM bytes.
-- R16-10-12: five real Git integration tests use 10,000 unique lines and three commits, checking attribution, text/JSON completeness, filtering and sorting.
-- R16-10-10: standalone console signal probe checks exit code 1, cancellation stderr/empty stdout, and termination of a controlled Git child. On Windows it refuses to broadcast Ctrl+C unless the console contains only the probe and CLI. On Unix it sends SIGINT directly to the CLI. The probe is separate from xUnit to isolate console signals.
-- Expected xUnit count: 83 (76 + 7), plus three assertions in the standalone cancellation probe. These are not 86 independently discovered xUnit cases.
-- No production or extension files changed. Compilation, execution and cross-platform signal delivery remain unverified in the preparation environment.
+| Run | xUnit seconds | Probe seconds |
+|---:|---:|---:|
+| 1 | 15.701 | 2.546 |
+| 2 | 17.558 | 2.301 |
+| 3 | 16.180 | 2.439 |
+| 4 | 16.528 | 2.160 |
+| 5 | 16.196 | 2.133 |
+| 6 | 16.418 | 2.182 |
+| 7 | 16.119 | 2.265 |
+| 8 | 17.389 | 2.303 |
+| 9 | 16.309 | 2.186 |
+| 10 | 16.953 | 2.232 |
+| Mean | 16.5351 | 2.2747 |
+| Total | 165.351 | 22.747 |
 
-Run the clean Release build and xUnit suite, then `powershell -NoProfile -File .\tools\Verify-Cancellation.ps1` on Windows. On Linux/macOS with PowerShell use `pwsh -NoProfile -File ./tools/Verify-Cancellation.ps1`. The probe's temporary Git substitute must never be added to permanent PATH. Run the Windows launcher from a normal shell; do not run the probe directly in a shared console.
+Combined measured duration: 188.098 seconds. Assuming all 83 cases were discovered each time, 830 xUnit executions plus 30 probe checks succeeded. Quiet-loop exit codes do not independently establish discovery counts. Prior 76-case mean was 14.3266 seconds; the new mean is about 15.42% higher. Probe timing includes build overhead. These are local regression timings, not production performance or leak benchmarks.
+
+## R16-11 deliverables
+
+Root README; [installation/configuration](docs/installation.md); [CLI and text specification](docs/cli.md); [JSON contract](docs/json-schema.md); [architecture, lifecycle, errors and limits](docs/architecture.md); [testing guide](GitSnitch.Tests/README.md); [changelog](CHANGELOG.md); this reconciled revision record; corrected author comment. No application logic changes.
+
+## Outstanding work
+
+R16-12: Windows/Linux/macOS publish and smoke tests, including Unix cancellation verification. Revision 17: launcher timeout currently throws without explicitly killing the probe (R7-01); probe cleanup operations can prevent later cleanup if an earlier operation throws (R7-02); production process-tree cleanup after parent exit remains a concern. JSON buffering and non-interruptible operations remain documented limitations. Root license clarification is recommended before distribution.
+
+Revision 16.3 was prepared without a .NET SDK; no new runtime test result is claimed. Re-run the suite and probe before committing the documentation revision.
